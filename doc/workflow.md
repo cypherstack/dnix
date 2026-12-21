@@ -30,6 +30,19 @@ job requires every expected target on each host before comparing the hashes
 with the committed `dnix.lock`. Missing or conflicting results fail the run
 without suggesting a partial lock.
 
+On WSL2 both passes run one local Nix build at a time. This avoids keeping
+several temporary vendor copies and Cargo build trees on disk at once.
+Cargo can still compile crates in parallel. For a stalled or interrupted
+build, compare the Windows volumes (`/mnt/c` and the runner temp drive)
+with `/nix` in the periodic resource samples. Free space inside the WSL
+virtual disk does not guarantee space on the host. An increase in `oom_kill`
+indicates a guest kernel OOM kill; exit 139 alone does not.
+
+If a Mac job has no steps and GitHub reports that a hosted runner did not
+acquire it, the build never started. Increasing `timeout-minutes` won't
+help. Retry just that job and its dependents when capacity returns. Keep
+`xcode-27` for Xcode 27.0: `macos-26` does not include that toolchain.
+
 The workflow uses the repository's GitHub Actions cache for Rust, Cargo,
 Rust standard library and Zig downloads. Nix computes the store path from
 the contents of each restored archive. A cache miss falls back to the normal
