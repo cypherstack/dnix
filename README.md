@@ -18,7 +18,7 @@ A package that ships a Rust library adds dnix and gets:
 
    ```yaml
    dependencies:
-     dnix: ^0.1.0
+     dnix: ^0.1.1
    ```
 
 2. Delegate the build hook in `hook/build.dart` to dnix.

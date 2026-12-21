@@ -1,3 +1,14 @@
+## 0.1.1
+
+* The reusable GitHub Actions workflow now runs one local Nix build at
+  a time on WSL2 to reduce disk usage. Cargo still compiles crates in
+  parallel. The workflow logs disk space, memory usage and out-of-memory
+  kills every two minutes to help diagnose interrupted builds.
+
+To pick up the workflow fix, pin both the workflow and the Nix flake to
+the 0.1.1 release commit. See the
+[upgrade instructions](doc/workflow.md#bumping-dnix-rust-or-nixpkgs).
+
 ## 0.1.0
 
 First pub.dev release of dnix, extracted from frostdart.

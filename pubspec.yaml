@@ -1,6 +1,6 @@
 name: dnix
 description: Reproducible native assets with Nix. The build hook fetches the pinned prebuilt library and verifies its hash, or runs the same Nix build the release did.
-version: 0.1.0
+version: 0.1.1
 repository: https://github.com/cypherstack/dnix
 issue_tracker: https://github.com/cypherstack/dnix/issues
 topics: [native-assets, ffi, nix, reproducible-builds]
