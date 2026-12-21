@@ -4,7 +4,15 @@
 set -eo pipefail
 
 scratch=$(mktemp -d)
-trap 'rm -rf "$scratch"' EXIT
+cleanup() {
+  if [[ -n ${monitor:-} ]]; then
+    kill "$monitor" 2>/dev/null || true
+    wait "$monitor" || true
+  fi
+  rm -rf "$scratch"
+}
+monitor=
+trap cleanup EXIT
 
 workspace=$GITHUB_WORKSPACE
 if [[ $DNIX_HOST == windows-wsl2 ]]; then
@@ -36,10 +44,34 @@ for archive in "$cache"/*.tar.xz; do
     echo "::warning::Could not reuse $name. Nix can fetch it normally."
 done
 
+# The WSL virtual disk can report free space even when its Windows volume
+# is full. Sample during compilation: the runner may die before cleanup.
+if [[ $DNIX_HOST == windows-wsl2 ]]; then
+  (
+    while true; do
+      df -h /mnt/c "$RUNNER_TEMP" /nix || true
+      free -h || true
+      grep '^oom_kill ' /proc/vmstat || true
+      # Interrupt the wait on exit, without leaving a sleep holding the log open.
+      sleep 120 &
+      delay=$!
+      trap 'kill "$delay" 2>/dev/null || true; exit 0' TERM
+      wait "$delay"
+      trap - TERM
+    done
+  ) &
+  monitor=$!
+fi
+
 # Evaluate the flake once per pass, even for a package with many targets.
 # --rebuild must receive each target, not the 'all' derivation that copies it.
 build() {
   local log=$scratch/build.log
+  if [[ $DNIX_HOST == windows-wsl2 ]]; then
+    # Each active target has a full vendor copy and Cargo build tree.
+    # Limit simultaneous Nix builds, not Cargo's threads within a target.
+    set -- --max-jobs 1 "$@"
+  fi
   nix build -L "$@" 2>&1 | tee "$log" || {
     echo "::error::$(grep -v '^warning:' "$log" | tail -c 1500 | tr '\n' ' ')"
     exit 1
